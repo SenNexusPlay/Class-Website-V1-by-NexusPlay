@@ -1,0 +1,14 @@
+node_modules/
+.env
+uploads/*
+!uploads/.gitkeep
+!uploads/*/
+uploads/*/*.pdf
+uploads/*/*.doc
+uploads/*/*.docx
+uploads/*/*.zip
+uploads/*/*.jpg
+uploads/*/*.jpeg
+uploads/*/*.png
+*.log
+.DS_Store

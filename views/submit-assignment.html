@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Submit Assignment - NexusPlay Class</title>
+    <link rel="stylesheet" href="/css/dashboard.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <style>
+      .assignment-info-box {
+        background: var(--light-green);
+        border-left: 4px solid var(--primary-green);
+        padding: 1.5rem;
+        border-radius: 8px;
+        margin-bottom: 2rem;
+      }
+
+      .assignment-info-box h3 {
+        margin-bottom: 1rem;
+        color: var(--primary-green);
+      }
+
+      .info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+      }
+
+      .info-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      .info-item i {
+        color: var(--primary-green);
+      }
+
+      .file-upload-zone {
+        border: 3px dashed var(--light-gray);
+        border-radius: 12px;
+        padding: 3rem;
+        text-align: center;
+        background: var(--light-gray);
+        cursor: pointer;
+        transition: all 0.3s ease;
+      }
+
+      .file-upload-zone:hover {
+        border-color: var(--primary-green);
+        background: var(--light-green);
+      }
+
+      .file-upload-zone.dragover {
+        border-color: var(--primary-green);
+        background: var(--light-green);
+        transform: scale(1.02);
+      }
+
+      .upload-icon {
+        font-size: 4rem;
+        color: var(--primary-green);
+        margin-bottom: 1rem;
+      }
+
+      .file-list {
+        margin-top: 1rem;
+      }
+
+      .file-item {
+        background: var(--white);
+        border: 2px solid var(--light-gray);
+        border-radius: 8px;
+        padding: 1rem;
+        margin-bottom: 0.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .file-item-info {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+
+      .warning-box {
+        background: #fef3c7;
+        border-left: 4px solid var(--yellow);
+        padding: 1rem;
+        border-radius: 8px;
+        margin-top: 1rem;
+      }
+
+      .warning-box.overdue {
+        background: #fee2e2;
+        border-left-color: var(--red);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="dashboard-container">
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <div class="sidebar-brand">
+            <i class="fas fa-graduation-cap"></i>
+            <span>NexusPlay Class</span>
+          </div>
+        </div>
+        <nav class="sidebar-menu">
+          <a href="#" onclick="goBack()" class="menu-item">
+            <i class="fas fa-arrow-left"></i>
+            <span>Back</span>
+          </a>
+        </nav>
+      </aside>
+
+      <main class="main-content">
+        <div style="max-width: 800px; margin: 2rem auto">
+          <div class="assignment-info-box" id="assignment-info">
+            <h3>Loading assignment...</h3>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Submit Your Work</h2>
+            </div>
+
+            <form id="submit-form">
+              <div class="form-group">
+                <label class="form-label">Comments (Optional)</label>
+                <textarea
+                  class="form-textarea"
+                  name="comments"
+                  rows="4"
+                  placeholder="Add any notes or comments about your submission..."
+                ></textarea>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Upload Files</label>
+                <div class="file-upload-zone" id="upload-zone">
+                  <i class="fas fa-cloud-upload-alt upload-icon"></i>
+                  <h3>Drag & Drop your files here</h3>
+                  <p style="color: var(--gray); margin-top: 0.5rem">
+                    or click to browse
+                  </p>
+                  <p
+                    style="
+                      color: var(--gray);
+                      font-size: 0.9rem;
+                      margin-top: 1rem;
+                    "
+                  >
+                    Supported: PDF, DOC, DOCX, ZIP, Images (Max 10MB each)
+                  </p>
+                </div>
+                <input
+                  type="file"
+                  id="file-input"
+                  multiple
+                  style="display: none"
+                  accept=".pdf,.doc,.docx,.zip,.jpg,.jpeg,.png"
+                  required
+                />
+
+                <div class="file-list" id="file-list"></div>
+              </div>
+
+              <div id="warning-box"></div>
+
+              <div style="display: flex; gap: 1rem; margin-top: 2rem">
+                <button
+                  type="button"
+                  class="btn-submit"
+                  style="background: var(--gray)"
+                  onclick="goBack()"
+                >
+                  Cancel
+                </button>
+                <button type="submit" class="btn-submit" id="submit-btn">
+                  <i class="fas fa-check"></i> Submit Assignment
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script src="/js/auth.js"></script>
+    <script>
+      let currentUser = null;
+      let assignmentId = null;
+      let classId = null;
+      let assignment = null;
+      let selectedFiles = [];
+
+      document.addEventListener("DOMContentLoaded", async () => {
+        currentUser = await checkAuth();
+        if (!currentUser || currentUser.role !== "student") {
+          window.location.href = "/login";
+          return;
+        }
+
+        const params = new URLSearchParams(window.location.search);
+        assignmentId = params.get("assignment");
+        classId = params.get("class");
+
+        if (!assignmentId || !classId) {
+          showNotification("Invalid assignment", "error");
+          setTimeout(() => window.history.back(), 2000);
+          return;
+        }
+
+        await loadAssignment();
+        setupUploadZone();
+        setupForm();
+      });
+
+      async function loadAssignment() {
+        try {
+          const classData = await apiRequest(`/class/${classId}`);
+          assignment = classData.assignments.find(
+            (a) => a._id === assignmentId
+          );
+
+          if (!assignment) {
+            throw new Error("Assignment not found");
+          }
+
+          renderAssignmentInfo();
+          checkDeadline();
+        } catch (error) {
+          console.error("Failed to load assignment:", error);
+          showNotification("Failed to load assignment", "error");
+        }
+      }
+
+      function renderAssignmentInfo() {
+        const infoBox = document.getElementById("assignment-info");
+        const dueDate = new Date(assignment.dueDate);
+        const now = new Date();
+        const timeLeft = dueDate - now;
+        const daysLeft = Math.floor(timeLeft / (1000 * 60 * 60 * 24));
+        const hoursLeft = Math.floor(
+          (timeLeft % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)
+        );
+
+        infoBox.innerHTML = `
+        <h3>${assignment.title}</h3>
+        <p style="margin-bottom: 1rem; color: var(--gray);">${
+          assignment.description
+        }</p>
+        <div class="info-grid">
+          <div class="info-item">
+            <i class="fas fa-calendar"></i>
+            <span>Due: ${formatDate(assignment.dueDate)}</span>
+          </div>
+          <div class="info-item">
+            <i class="fas fa-star"></i>
+            <span>Points: ${assignment.maxScore}</span>
+          </div>
+          <div class="info-item">
+            <i class="fas fa-clock"></i>
+            <span>${
+              timeLeft > 0 ? `${daysLeft}d ${hoursLeft}h left` : "Overdue"
+            }</span>
+          </div>
+        </div>
+      `;
+      }
+
+      function checkDeadline() {
+        const dueDate = new Date(assignment.dueDate);
+        const now = new Date();
+        const warningBox = document.getElementById("warning-box");
+
+        if (now > dueDate) {
+          warningBox.innerHTML = `
+          <div class="warning-box overdue">
+            <strong><i class="fas fa-exclamation-triangle"></i> This assignment is overdue!</strong>
+            <p style="margin-top: 0.5rem;">You can still submit, but your teacher may apply a late penalty.</p>
+          </div>
+        `;
+        } else {
+          const timeLeft = dueDate - now;
+          const hoursLeft = timeLeft / (1000 * 60 * 60);
+
+          if (hoursLeft < 24) {
+            warningBox.innerHTML = `
+            <div class="warning-box">
+              <strong><i class="fas fa-clock"></i> Deadline approaching!</strong>
+              <p style="margin-top: 0.5rem;">Less than 24 hours remaining. Don't forget to submit!</p>
+            </div>
+          `;
+          }
+        }
+      }
+
+      function setupUploadZone() {
+        const uploadZone = document.getElementById("upload-zone");
+        const fileInput = document.getElementById("file-input");
+
+        uploadZone.addEventListener("click", () => fileInput.click());
+
+        uploadZone.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          uploadZone.classList.add("dragover");
+        });
+
+        uploadZone.addEventListener("dragleave", () => {
+          uploadZone.classList.remove("dragover");
+        });
+
+        uploadZone.addEventListener("drop", (e) => {
+          e.preventDefault();
+          uploadZone.classList.remove("dragover");
+
+          const files = Array.from(e.dataTransfer.files);
+          handleFiles(files);
+        });
+
+        fileInput.addEventListener("change", (e) => {
+          const files = Array.from(e.target.files);
+          handleFiles(files);
+        });
+      }
+
+      function handleFiles(files) {
+        files.forEach((file) => {
+          if (file.size > 10 * 1024 * 1024) {
+            showNotification(`${file.name} is too large (max 10MB)`, "error");
+            return;
+          }
+
+          if (!selectedFiles.find((f) => f.name === file.name)) {
+            selectedFiles.push(file);
+          }
+        });
+
+        renderFileList();
+      }
+
+      function renderFileList() {
+        const fileList = document.getElementById("file-list");
+
+        if (selectedFiles.length === 0) {
+          fileList.innerHTML = "";
+          return;
+        }
+
+        fileList.innerHTML = selectedFiles
+          .map(
+            (file, index) => `
+        <div class="file-item">
+          <div class="file-item-info">
+            <i class="fas fa-file" style="font-size: 2rem; color: var(--primary-green);"></i>
+            <div>
+              <div style="font-weight: 600;">${file.name}</div>
+              <div style="color: var(--gray); font-size: 0.9rem;">${formatFileSize(
+                file.size
+              )}</div>
+            </div>
+          </div>
+          <button type="button" class="btn-remove-item" onclick="removeFile(${index})">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+      `
+          )
+          .join("");
+      }
+
+      function removeFile(index) {
+        selectedFiles.splice(index, 1);
+        renderFileList();
+      }
+
+      function formatFileSize(bytes) {
+        if (bytes === 0) return "0 Bytes";
+        const k = 1024;
+        const sizes = ["Bytes", "KB", "MB", "GB"];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return (
+          Math.round((bytes / Math.pow(k, i)) * 100) / 100 + " " + sizes[i]
+        );
+      }
+
+      function setupForm() {
+        document
+          .getElementById("submit-form")
+          .addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            if (selectedFiles.length === 0) {
+              showNotification("Please upload at least one file", "error");
+              return;
+            }
+
+            const submitBtn = document.getElementById("submit-btn");
+            submitBtn.disabled = true;
+            submitBtn.innerHTML =
+              '<i class="fas fa-spinner fa-spin"></i> Submitting...';
+
+            const formData = new FormData();
+            formData.append("assignmentId", assignmentId);
+            formData.append("studentId", currentUser.id);
+            formData.append("comments", e.target.comments.value);
+
+            selectedFiles.forEach((file) => {
+              formData.append("files", file);
+            });
+
+            try {
+              const response = await fetch("/api/assignment/submit", {
+                method: "POST",
+                headers: {
+                  Authorization: `Bearer ${localStorage.getItem("token")}`,
+                },
+                body: formData,
+              });
+
+              const data = await response.json();
+
+              if (!response.ok) {
+                throw new Error(data.message);
+              }
+
+              showNotification("Assignment submitted successfully!", "success");
+              setTimeout(() => {
+                window.location.href = `/class/${classId}`;
+              }, 1500);
+            } catch (error) {
+              console.error("Submit failed:", error);
+              showNotification(
+                error.message || "Failed to submit assignment",
+                "error"
+              );
+              submitBtn.disabled = false;
+              submitBtn.innerHTML =
+                '<i class="fas fa-check"></i> Submit Assignment';
+            }
+          });
+      }
+
+      function formatDate(date) {
+        return new Date(date).toLocaleDateString("id-ID", {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+      }
+
+      function goBack() {
+        window.location.href = `/class/${classId}`;
+      }
+
+      function showNotification(message, type = "info") {
+        const notification = document.createElement("div");
+        notification.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        padding: 1rem 1.5rem;
+        background: ${
+          type === "success"
+            ? "var(--primary-green)"
+            : type === "error"
+            ? "var(--red)"
+            : "var(--blue)"
+        };
+        color: white;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        z-index: 10000;
+      `;
+        notification.textContent = message;
+        document.body.appendChild(notification);
+        setTimeout(() => notification.remove(), 3000);
+      }
+    </script>
+  </body>
+</html>

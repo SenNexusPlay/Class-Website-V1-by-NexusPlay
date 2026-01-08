@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Upload Material - NexusPlay Class</title>
+    <link rel="stylesheet" href="/css/dashboard.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <style>
+      .upload-container {
+        max-width: 800px;
+        margin: 2rem auto;
+      }
+
+      .file-upload-area {
+        border: 3px dashed var(--light-gray);
+        border-radius: 12px;
+        padding: 3rem;
+        text-align: center;
+        background: var(--light-gray);
+        cursor: pointer;
+        transition: all 0.3s ease;
+      }
+
+      .file-upload-area:hover {
+        border-color: var(--primary-green);
+        background: var(--light-green);
+      }
+
+      .file-upload-area.dragover {
+        border-color: var(--primary-green);
+        background: var(--light-green);
+      }
+
+      .upload-icon {
+        font-size: 4rem;
+        color: var(--primary-green);
+        margin-bottom: 1rem;
+      }
+
+      .file-info {
+        background: var(--white);
+        padding: 1rem;
+        border-radius: 8px;
+        margin-top: 1rem;
+        display: none;
+      }
+
+      .file-info.active {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="dashboard-container">
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <div class="sidebar-brand">
+            <i class="fas fa-graduation-cap"></i>
+            <span>NexusPlay Class</span>
+          </div>
+        </div>
+        <nav class="sidebar-menu">
+          <a href="#" onclick="goBack()" class="menu-item">
+            <i class="fas fa-arrow-left"></i>
+            <span>Back</span>
+          </a>
+        </nav>
+      </aside>
+
+      <main class="main-content">
+        <div class="upload-container">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Upload Material</h2>
+            </div>
+
+            <form id="upload-form">
+              <div class="form-group">
+                <label class="form-label">Select Class</label>
+                <select
+                  class="form-input"
+                  name="classId"
+                  id="class-select"
+                  required
+                >
+                  <option value="">Choose a class...</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Material Title</label>
+                <input
+                  type="text"
+                  class="form-input"
+                  name="title"
+                  placeholder="e.g., Chapter 1 - Introduction"
+                  required
+                />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Description</label>
+                <textarea
+                  class="form-textarea"
+                  name="description"
+                  rows="3"
+                  placeholder="Brief description of the material"
+                ></textarea>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Upload File</label>
+                <div class="file-upload-area" id="upload-area">
+                  <i class="fas fa-cloud-upload-alt upload-icon"></i>
+                  <h3>Drag & Drop your file here</h3>
+                  <p style="color: var(--gray); margin-top: 0.5rem">
+                    or click to browse
+                  </p>
+                  <p
+                    style="
+                      color: var(--gray);
+                      font-size: 0.9rem;
+                      margin-top: 1rem;
+                    "
+                  >
+                    Supported: PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX (Max 10MB)
+                  </p>
+                </div>
+                <input
+                  type="file"
+                  id="file-input"
+                  name="file"
+                  style="display: none"
+                  accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx"
+                  required
+                />
+
+                <div class="file-info" id="file-info">
+                  <div style="display: flex; align-items: center; gap: 1rem">
+                    <i
+                      class="fas fa-file"
+                      style="font-size: 2rem; color: var(--primary-green)"
+                    ></i>
+                    <div>
+                      <div id="file-name" style="font-weight: 600"></div>
+                      <div
+                        id="file-size"
+                        style="color: var(--gray); font-size: 0.9rem"
+                      ></div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    class="btn-remove-item"
+                    onclick="removeFile()"
+                  >
+                    <i class="fas fa-times"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div style="display: flex; gap: 1rem">
+                <button
+                  type="button"
+                  class="btn-submit"
+                  style="background: var(--gray)"
+                  onclick="goBack()"
+                >
+                  Cancel
+                </button>
+                <button type="submit" class="btn-submit">
+                  <i class="fas fa-upload"></i> Upload Material
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script src="/js/auth.js"></script>
+    <script>
+      let currentUser = null;
+      let selectedFile = null;
+
+      document.addEventListener("DOMContentLoaded", async () => {
+        currentUser = await checkAuth();
+        if (!currentUser || currentUser.role !== "teacher") {
+          window.location.href = "/login";
+          return;
+        }
+
+        await loadClasses();
+        setupUploadArea();
+        setupForm();
+      });
+
+      async function loadClasses() {
+        try {
+          const classes = await apiRequest(`/class/teacher/${currentUser.id}`);
+          const select = document.getElementById("class-select");
+
+          if (classes.length === 0) {
+            select.innerHTML = '<option value="">No classes available</option>';
+            return;
+          }
+
+          select.innerHTML =
+            '<option value="">Choose a class...</option>' +
+            classes
+              .map((c) => `<option value="${c._id}">${c.name}</option>`)
+              .join("");
+        } catch (error) {
+          console.error("Failed to load classes:", error);
+        }
+      }
+
+      function setupUploadArea() {
+        const uploadArea = document.getElementById("upload-area");
+        const fileInput = document.getElementById("file-input");
+
+        uploadArea.addEventListener("click", () => fileInput.click());
+
+        uploadArea.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          uploadArea.classList.add("dragover");
+        });
+
+        uploadArea.addEventListener("dragleave", () => {
+          uploadArea.classList.remove("dragover");
+        });
+
+        uploadArea.addEventListener("drop", (e) => {
+          e.preventDefault();
+          uploadArea.classList.remove("dragover");
+
+          const files = e.dataTransfer.files;
+          if (files.length > 0) {
+            handleFileSelect(files[0]);
+          }
+        });
+
+        fileInput.addEventListener("change", (e) => {
+          if (e.target.files.length > 0) {
+            handleFileSelect(e.target.files[0]);
+          }
+        });
+      }
+
+      function handleFileSelect(file) {
+        if (file.size > 10 * 1024 * 1024) {
+          showNotification("File size must be less than 10MB", "error");
+          return;
+        }
+
+        const allowedTypes = [
+          ".pdf",
+          ".doc",
+          ".docx",
+          ".ppt",
+          ".pptx",
+          ".xls",
+          ".xlsx",
+        ];
+        const ext = "." + file.name.split(".").pop().toLowerCase();
+
+        if (!allowedTypes.includes(ext)) {
+          showNotification(
+            "Invalid file type. Only PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX allowed",
+            "error"
+          );
+          return;
+        }
+
+        selectedFile = file;
+
+        const fileInfo = document.getElementById("file-info");
+        const fileName = document.getElementById("file-name");
+        const fileSize = document.getElementById("file-size");
+
+        fileName.textContent = file.name;
+        fileSize.textContent = formatFileSize(file.size);
+        fileInfo.classList.add("active");
+      }
+
+      function removeFile() {
+        selectedFile = null;
+        document.getElementById("file-input").value = "";
+        document.getElementById("file-info").classList.remove("active");
+      }
+
+      function formatFileSize(bytes) {
+        if (bytes === 0) return "0 Bytes";
+        const k = 1024;
+        const sizes = ["Bytes", "KB", "MB", "GB"];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return (
+          Math.round((bytes / Math.pow(k, i)) * 100) / 100 + " " + sizes[i]
+        );
+      }
+
+      function setupForm() {
+        document
+          .getElementById("upload-form")
+          .addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            if (!selectedFile) {
+              showNotification("Please select a file to upload", "error");
+              return;
+            }
+
+            const classId = e.target.classId.value;
+            if (!classId) {
+              showNotification("Please select a class", "error");
+              return;
+            }
+
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML =
+              '<i class="fas fa-spinner fa-spin"></i> Uploading...';
+
+            const formData = new FormData();
+            formData.append("title", e.target.title.value);
+            formData.append("description", e.target.description.value || "");
+            formData.append("classId", classId);
+            formData.append("teacherId", currentUser.id);
+            formData.append("file", selectedFile);
+
+            console.log("📤 Uploading material:", {
+              title: e.target.title.value,
+              classId: classId,
+              fileName: selectedFile.name,
+              fileSize: formatFileSize(selectedFile.size),
+            });
+
+            try {
+              const response = await fetch("/api/material/upload", {
+                method: "POST",
+                headers: {
+                  Authorization: `Bearer ${localStorage.getItem("token")}`,
+                },
+                body: formData,
+              });
+
+              const data = await response.json();
+
+              if (!response.ok) {
+                throw new Error(data.message || "Upload failed");
+              }
+
+              console.log("✅ Upload successful:", data);
+              showNotification("Material uploaded successfully!", "success");
+
+              setTimeout(() => {
+                window.location.href = `/class/${classId}`;
+              }, 1500);
+            } catch (error) {
+              console.error("❌ Upload error:", error);
+              showNotification(
+                error.message || "Failed to upload material",
+                "error"
+              );
+              submitBtn.disabled = false;
+              submitBtn.innerHTML = originalText;
+            }
+          });
+      }
+
+      function goBack() {
+        window.history.back();
+      }
+
+      function showNotification(message, type = "info") {
+        const notification = document.createElement("div");
+        notification.style.cssText = `
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 1rem 1.5rem;
+      background: ${
+        type === "success"
+          ? "var(--primary-green)"
+          : type === "error"
+          ? "var(--red)"
+          : "var(--blue)"
+      };
+      color: white;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      z-index: 10000;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    `;
+        notification.innerHTML = `
+      <i class="fas fa-${
+        type === "success"
+          ? "check-circle"
+          : type === "error"
+          ? "exclamation-circle"
+          : "info-circle"
+      }"></i>
+      <span>${message}</span>
+    `;
+        document.body.appendChild(notification);
+        setTimeout(() => notification.remove(), 3000);
+      }
+    </script>
+  </body>
+</html>

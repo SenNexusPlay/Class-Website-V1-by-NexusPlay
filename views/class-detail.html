@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Class Detail - NexusPlay Class</title>
+    <link rel="stylesheet" href="/css/dashboard.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <style>
+      .class-header {
+        background: linear-gradient(
+          135deg,
+          var(--primary-green),
+          var(--dark-green)
+        );
+        color: white;
+        padding: 2rem;
+        border-radius: 12px;
+        margin-bottom: 2rem;
+      }
+
+      .class-header h1 {
+        margin-bottom: 0.5rem;
+      }
+
+      .class-meta {
+        display: flex;
+        gap: 2rem;
+        margin-top: 1rem;
+        opacity: 0.9;
+      }
+
+      .tabs {
+        display: flex;
+        gap: 1rem;
+        border-bottom: 2px solid var(--light-gray);
+        margin-bottom: 2rem;
+      }
+
+      .tab {
+        padding: 1rem 1.5rem;
+        cursor: pointer;
+        border: none;
+        background: none;
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--gray);
+        border-bottom: 3px solid transparent;
+        transition: all 0.3s ease;
+      }
+
+      .tab:hover {
+        color: var(--primary-green);
+      }
+
+      .tab.active {
+        color: var(--primary-green);
+        border-bottom-color: var(--primary-green);
+      }
+
+      .tab-content {
+        display: none;
+      }
+
+      .tab-content.active {
+        display: block;
+      }
+
+      .item-card {
+        background: var(--white);
+        border: 2px solid var(--light-gray);
+        border-radius: 8px;
+        padding: 1.5rem;
+        margin-bottom: 1rem;
+        transition: all 0.3s ease;
+      }
+
+      .item-card:hover {
+        border-color: var(--primary-green);
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.1);
+      }
+
+      .item-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: start;
+        margin-bottom: 1rem;
+      }
+
+      .item-title {
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: var(--black);
+      }
+
+      .item-meta {
+        display: flex;
+        gap: 1.5rem;
+        color: var(--gray);
+        font-size: 0.9rem;
+        margin-top: 0.5rem;
+      }
+
+      .badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 6px;
+        font-size: 0.85rem;
+        font-weight: 600;
+      }
+
+      .badge.due-soon {
+        background: #fef3c7;
+        color: var(--yellow);
+      }
+
+      .badge.overdue {
+        background: #fee2e2;
+        color: var(--red);
+      }
+
+      .badge.submitted {
+        background: var(--light-green);
+        color: var(--primary-green);
+      }
+
+      .student-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 1rem;
+      }
+
+      .student-card {
+        background: var(--light-gray);
+        padding: 1rem;
+        border-radius: 8px;
+        text-align: center;
+      }
+
+      .student-avatar {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background: var(--primary-green);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        font-weight: 600;
+        margin: 0 auto 0.75rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="dashboard-container">
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <div class="sidebar-brand">
+            <i class="fas fa-graduation-cap"></i>
+            <span>NexusPlay Class</span>
+          </div>
+        </div>
+        <nav class="sidebar-menu">
+          <a href="#" onclick="goToDashboard()" class="menu-item">
+            <i class="fas fa-arrow-left"></i>
+            <span>Back to Dashboard</span>
+          </a>
+          <a href="#" class="menu-item active">
+            <i class="fas fa-chalkboard"></i>
+            <span>Class Detail</span>
+          </a>
+          <a href="#" class="menu-item" id="logout-btn">
+            <i class="fas fa-sign-out-alt"></i>
+            <span>Logout</span>
+          </a>
+        </nav>
+      </aside>
+
+      <main class="main-content">
+        <div class="class-header" id="class-header">
+          <h1 id="class-name">Loading...</h1>
+          <p id="class-description"></p>
+          <div class="class-meta">
+            <span
+              ><i class="fas fa-user"></i> <span id="teacher-name"></span
+            ></span>
+            <span
+              ><i class="fas fa-users"></i>
+              <span id="student-count"></span> students</span
+            >
+            <span id="class-token-display"></span>
+          </div>
+        </div>
+
+        <div class="tabs">
+          <button class="tab active" onclick="showTab('materials')">
+            <i class="fas fa-book-open"></i> Materials
+          </button>
+          <button class="tab" onclick="showTab('assignments')">
+            <i class="fas fa-tasks"></i> Assignments
+          </button>
+          <button class="tab" onclick="showTab('exams')">
+            <i class="fas fa-clipboard-list"></i> Exams
+          </button>
+          <button class="tab" onclick="showTab('students')">
+            <i class="fas fa-users"></i> Students
+          </button>
+        </div>
+
+        <div id="tab-materials" class="tab-content active">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Course Materials</h2>
+              <button
+                class="card-action"
+                id="upload-material-btn"
+                style="display: none"
+              >
+                <i class="fas fa-plus"></i> Upload Material
+              </button>
+            </div>
+            <div id="materials-list">
+              <p style="text-align: center; color: var(--gray); padding: 2rem">
+                No materials yet
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-assignments" class="tab-content">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Assignments</h2>
+              <button
+                class="card-action"
+                id="create-assignment-btn"
+                style="display: none"
+              >
+                <i class="fas fa-plus"></i> Create Assignment
+              </button>
+            </div>
+            <div id="assignments-list">
+              <p style="text-align: center; color: var(--gray); padding: 2rem">
+                No assignments yet
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-exams" class="tab-content">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Exams</h2>
+              <button
+                class="card-action"
+                id="create-exam-btn"
+                style="display: none"
+              >
+                <i class="fas fa-plus"></i> Create Exam
+              </button>
+            </div>
+            <div id="exams-list">
+              <p style="text-align: center; color: var(--gray); padding: 2rem">
+                No exams yet
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-students" class="tab-content">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Enrolled Students</h2>
+            </div>
+            <div class="student-list" id="students-list">
+              <p style="text-align: center; color: var(--gray); padding: 2rem">
+                No students yet
+              </p>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script src="/js/auth.js"></script>
+    <script src="/js/class-detail.js"></script>
+  </body>
+</html>

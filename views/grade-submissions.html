@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Grade Submissions - NexusPlay Class</title>
+    <link rel="stylesheet" href="/css/dashboard.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <style>
+      .assignment-header {
+        background: linear-gradient(
+          135deg,
+          var(--primary-green),
+          var(--dark-green)
+        );
+        color: white;
+        padding: 2rem;
+        border-radius: 12px;
+        margin-bottom: 2rem;
+      }
+
+      .stats-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 1rem;
+        margin-top: 1rem;
+      }
+
+      .stat-item {
+        background: rgba(255, 255, 255, 0.2);
+        padding: 1rem;
+        border-radius: 8px;
+        text-align: center;
+      }
+
+      .stat-item h3 {
+        font-size: 2rem;
+        margin-bottom: 0.25rem;
+      }
+
+      .submission-card {
+        background: var(--white);
+        border: 2px solid var(--light-gray);
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-bottom: 1rem;
+        transition: all 0.3s ease;
+      }
+
+      .submission-card:hover {
+        border-color: var(--primary-green);
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.1);
+      }
+
+      .submission-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+      }
+
+      .student-info {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+
+      .student-avatar {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background: var(--primary-green);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        font-weight: 600;
+      }
+
+      .submission-meta {
+        display: flex;
+        gap: 1.5rem;
+        color: var(--gray);
+        font-size: 0.9rem;
+        margin-bottom: 1rem;
+      }
+
+      .files-list {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        margin-bottom: 1rem;
+      }
+
+      .file-badge {
+        background: var(--light-gray);
+        padding: 0.5rem 1rem;
+        border-radius: 6px;
+        font-size: 0.9rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      .grade-input-group {
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+        margin-top: 1rem;
+      }
+
+      .grade-input {
+        width: 100px;
+        padding: 0.5rem;
+        border: 2px solid var(--light-gray);
+        border-radius: 6px;
+        font-size: 1rem;
+        text-align: center;
+      }
+
+      .feedback-input {
+        flex: 1;
+        padding: 0.5rem;
+        border: 2px solid var(--light-gray);
+        border-radius: 6px;
+        resize: vertical;
+      }
+
+      .status-badge {
+        padding: 0.5rem 1rem;
+        border-radius: 6px;
+        font-size: 0.9rem;
+        font-weight: 600;
+      }
+
+      .status-badge.graded {
+        background: var(--light-green);
+        color: var(--primary-green);
+      }
+
+      .status-badge.pending {
+        background: #fef3c7;
+        color: var(--yellow);
+      }
+
+      .status-badge.late {
+        background: #fee2e2;
+        color: var(--red);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="dashboard-container">
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <div class="sidebar-brand">
+            <i class="fas fa-graduation-cap"></i>
+            <span>NexusPlay Class</span>
+          </div>
+        </div>
+        <nav class="sidebar-menu">
+          <a href="#" onclick="goBack()" class="menu-item">
+            <i class="fas fa-arrow-left"></i>
+            <span>Back</span>
+          </a>
+        </nav>
+      </aside>
+
+      <main class="main-content">
+        <div class="assignment-header" id="assignment-header">
+          <h1>Loading...</h1>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Student Submissions</h2>
+            <div style="display: flex; gap: 1rem">
+              <button class="card-action" onclick="downloadAllSubmissions()">
+                <i class="fas fa-download"></i> Download All
+              </button>
+              <button class="card-action" onclick="exportGrades()">
+                <i class="fas fa-file-excel"></i> Export Grades
+              </button>
+            </div>
+          </div>
+
+          <div id="submissions-list">
+            <p style="text-align: center; color: var(--gray); padding: 2rem">
+              Loading submissions...
+            </p>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script src="/js/auth.js"></script>
+    <script>
+      let currentUser = null;
+      let assignmentId = null;
+      let classId = null;
+      let assignment = null;
+
+      document.addEventListener("DOMContentLoaded", async () => {
+        currentUser = await checkAuth();
+        if (!currentUser || currentUser.role !== "teacher") {
+          window.location.href = "/login";
+          return;
+        }
+
+        const params = new URLSearchParams(window.location.search);
+        assignmentId = params.get("assignment");
+        classId = params.get("class");
+
+        if (!assignmentId || !classId) {
+          showNotification("Invalid assignment", "error");
+          setTimeout(() => window.history.back(), 2000);
+          return;
+        }
+
+        await loadAssignment();
+      });
+
+      async function loadAssignment() {
+        try {
+          const classData = await apiRequest(`/class/${classId}`);
+          assignment = classData.assignments.find(
+            (a) => a._id === assignmentId
+          );
+
+          if (!assignment) {
+            throw new Error("Assignment not found");
+          }
+
+          renderHeader();
+          renderSubmissions();
+        } catch (error) {
+          console.error("Failed to load assignment:", error);
+          showNotification("Failed to load assignment", "error");
+        }
+      }
+
+      function renderHeader() {
+        const header = document.getElementById("assignment-header");
+        const submissions = assignment.submissions || [];
+        const graded = submissions.filter((s) => s.grade !== undefined).length;
+        const avgGrade =
+          submissions.length > 0
+            ? submissions.reduce((sum, s) => sum + (s.grade || 0), 0) /
+              submissions.length
+            : 0;
+
+        header.innerHTML = `
+        <h1>${assignment.title}</h1>
+        <p style="opacity: 0.9; margin-top: 0.5rem;">${
+          assignment.description || ""
+        }</p>
+        <div class="stats-row">
+          <div class="stat-item">
+            <h3>${submissions.length}</h3>
+            <p>Submissions</p>
+          </div>
+          <div class="stat-item">
+            <h3>${graded}</h3>
+            <p>Graded</p>
+          </div>
+          <div class="stat-item">
+            <h3>${submissions.length - graded}</h3>
+            <p>Pending</p>
+          </div>
+          <div class="stat-item">
+            <h3>${avgGrade.toFixed(1)}</h3>
+            <p>Average</p>
+          </div>
+          <div class="stat-item">
+            <h3>${assignment.maxScore}</h3>
+            <p>Max Score</p>
+          </div>
+        </div>
+      `;
+      }
+
+      function renderSubmissions() {
+        const container = document.getElementById("submissions-list");
+        const submissions = assignment.submissions || [];
+
+        if (submissions.length === 0) {
+          container.innerHTML =
+            '<p style="text-align: center; color: var(--gray); padding: 2rem;">No submissions yet</p>';
+          return;
+        }
+
+        container.innerHTML = submissions
+          .map((sub, index) => {
+            const isLate =
+              new Date(sub.submittedAt) > new Date(assignment.dueDate);
+            const isGraded = sub.grade !== undefined;
+
+            //Cek data siswa
+            const studentName = sub.student?.name || "Unknown Student";
+            const studentEmail = sub.student?.email || "No email";
+            const studentInitial = studentName.charAt(0).toUpperCase();
+
+            return `
+          <div class="submission-card">
+            <div class="submission-header">
+              <div class="student-info">
+                <div class="student-avatar">${studentInitial}</div>
+                <div>
+                  <h3 style="margin-bottom: 0.25rem;">${studentName}</h3>
+                  <p style="color: var(--gray); font-size: 0.9rem;">${studentEmail}</p>
+                </div>
+              </div>
+              <span class="status-badge ${
+                isGraded ? "graded" : isLate ? "late" : "pending"
+              }">
+                ${isGraded ? "Graded" : isLate ? "Late" : "Pending"}
+              </span>
+            </div>
+
+            <div class="submission-meta">
+              <span><i class="fas fa-clock"></i> Submitted: ${formatDate(
+                sub.submittedAt
+              )}</span>
+              ${
+                isLate
+                  ? '<span style="color: var(--red);"><i class="fas fa-exclamation-triangle"></i> Late submission</span>'
+                  : ""
+              }
+            </div>
+
+            ${
+              sub.comments
+                ? `
+              <div style="background: var(--light-gray); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
+                <strong>Student Comments:</strong>
+                <p style="margin-top: 0.5rem;">${sub.comments}</p>
+              </div>
+            `
+                : ""
+            }
+
+            <div class="files-list">
+              ${(sub.files || [])
+                .map(
+                  (file) => `
+                <div class="file-badge">
+                  <i class="fas fa-file"></i>
+                  <span>${file.fileName || "Unnamed file"}</span>
+                  <a href="${
+                    file.filePath
+                  }" download style="color: var(--primary-green); margin-left: 0.5rem;">
+                    <i class="fas fa-download"></i>
+                  </a>
+                </div>
+              `
+                )
+                .join("")}
+            </div>
+
+            <div class="grade-input-group">
+              <label style="font-weight: 600;">Grade:</label>
+              <input 
+                type="number" 
+                class="grade-input" 
+                id="grade-${index}"
+                value="${sub.grade || ""}"
+                min="0" 
+                max="${assignment.maxScore}"
+                placeholder="0-${assignment.maxScore}"
+              >
+              <span>/ ${assignment.maxScore}</span>
+              
+              <input 
+                type="text" 
+                class="feedback-input" 
+                id="feedback-${index}"
+                value="${sub.feedback || ""}"
+                placeholder="Add feedback for student..."
+              >
+              
+              <button class="card-action" onclick="saveGrade(${index}, '${
+              sub._id
+            }')">
+                <i class="fas fa-save"></i> Save
+              </button>
+            </div>
+          </div>
+        `;
+          })
+          .join("");
+      }
+
+      async function saveGrade(index, submissionId) {
+        const grade = parseFloat(
+          document.getElementById(`grade-${index}`).value
+        );
+        const feedback = document.getElementById(`feedback-${index}`).value;
+
+        if (isNaN(grade) || grade < 0 || grade > assignment.maxScore) {
+          showNotification(
+            `Grade must be between 0 and ${assignment.maxScore}`,
+            "error"
+          );
+          return;
+        }
+
+        try {
+          await apiRequest(`/assignment/${assignmentId}/grade`, {
+            method: "POST",
+            body: JSON.stringify({
+              submissionId,
+              grade,
+              feedback,
+            }),
+          });
+
+          showNotification("Grade saved successfully!", "success");
+          await loadAssignment();
+        } catch (error) {
+          console.error("Failed to save grade:", error);
+          showNotification(error.message || "Failed to save grade", "error");
+        }
+      }
+
+      function downloadAllSubmissions() {
+        showNotification("Download all feature - coming soon!", "info");
+      }
+
+      function exportGrades() {
+        showNotification("Export grades feature - coming soon!", "info");
+      }
+
+      function formatDate(date) {
+        return new Date(date).toLocaleDateString("id-ID", {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+      }
+
+      function goBack() {
+        window.location.href = `/class/${classId}`;
+      }
+
+      function showNotification(message, type = "info") {
+        const notification = document.createElement("div");
+        notification.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        padding: 1rem 1.5rem;
+        background: ${
+          type === "success"
+            ? "var(--primary-green)"
+            : type === "error"
+            ? "var(--red)"
+            : "var(--blue)"
+        };
+        color: white;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        z-index: 10000;
+      `;
+        notification.textContent = message;
+        document.body.appendChild(notification);
+        setTimeout(() => notification.remove(), 3000);
+      }
+    </script>
+  </body>
+</html>

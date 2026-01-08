@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Dashboard - NexusPlay Class</title>
+    <link rel="stylesheet" href="/css/admin.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+  </head>
+  <body>
+    <div class="admin-container">
+      <aside class="admin-sidebar">
+        <div class="admin-sidebar-header">
+          <div class="admin-brand">
+            <i class="fas fa-graduation-cap"></i>
+            <span>NexusPlay</span>
+            <span class="admin-badge">ADMIN</span>
+          </div>
+        </div>
+        <nav class="sidebar-menu">
+          <a
+            href="#"
+            class="menu-item active"
+            onclick="showSection('dashboard')"
+          >
+            <i class="fas fa-home"></i>
+            <span>Dashboard</span>
+          </a>
+          <a
+            href="#"
+            class="menu-item"
+            onclick="showSection('register-school')"
+          >
+            <i class="fas fa-school"></i>
+            <span>Register School</span>
+          </a>
+          <a href="#" class="menu-item" onclick="showSection('view-classes')">
+            <i class="fas fa-chalkboard"></i>
+            <span>View Classes</span>
+          </a>
+          <a href="#" class="menu-item" onclick="showSection('teachers')">
+            <i class="fas fa-chalkboard-teacher"></i>
+            <span>Teachers</span>
+          </a>
+          <a href="#" class="menu-item" onclick="showSection('students')">
+            <i class="fas fa-user-graduate"></i>
+            <span>Students</span>
+          </a>
+          <a href="#" class="menu-item" onclick="logout()">
+            <i class="fas fa-sign-out-alt"></i>
+            <span>Logout</span>
+          </a>
+        </nav>
+      </aside>
+
+      <main class="admin-main">
+        <div class="admin-header">
+          <h1>Admin Control Panel</h1>
+        </div>
+
+        <div id="section-dashboard" class="admin-section">
+          <div class="admin-stats" id="admin-stats"></div>
+
+          <div class="admin-content">
+            <div class="admin-content-header">
+              <h2 class="admin-content-title">Registered Schools</h2>
+            </div>
+            <table class="data-table" id="schools-table">
+              <thead>
+                <tr>
+                  <th>School Name</th>
+                  <th>Location</th>
+                  <th>Contact Email</th>
+                  <th>Teachers</th>
+                  <th>Students</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div
+          id="section-register-school"
+          class="admin-section"
+          style="display: none"
+        >
+          <div class="admin-content">
+            <div class="admin-content-header">
+              <h2 class="admin-content-title">Register New School</h2>
+            </div>
+            <form id="register-school-form" class="school-form">
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">School Name</label>
+                  <input
+                    type="text"
+                    class="form-input"
+                    name="schoolName"
+                    required
+                  />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Principal Name</label>
+                  <input
+                    type="text"
+                    class="form-input"
+                    name="principalName"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">City</label>
+                  <input type="text" class="form-input" name="city" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Province</label>
+                  <input
+                    type="text"
+                    class="form-input"
+                    name="province"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Address</label>
+                <textarea
+                  class="form-textarea"
+                  name="address"
+                  required
+                ></textarea>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Contact Email</label>
+                  <input
+                    type="email"
+                    class="form-input"
+                    name="contactEmail"
+                    required
+                  />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Contact Phone</label>
+                  <input
+                    type="tel"
+                    class="form-input"
+                    name="contactPhone"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Teachers</label>
+                <div class="dynamic-list" id="teachers-list"></div>
+                <button
+                  type="button"
+                  class="btn-add-item"
+                  onclick="addTeacherField()"
+                >
+                  <i class="fas fa-plus"></i> Add Teacher
+                </button>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Students</label>
+                <div class="dynamic-list" id="students-list"></div>
+                <button
+                  type="button"
+                  class="btn-add-item"
+                  onclick="addStudentField()"
+                >
+                  <i class="fas fa-plus"></i> Add Student
+                </button>
+              </div>
+
+              <button type="submit" class="btn-submit">
+                <i class="fas fa-save"></i> Register School
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <div
+          id="section-view-classes"
+          class="admin-section"
+          style="display: none"
+        >
+          <div class="admin-content">
+            <div class="admin-content-header">
+              <h2 class="admin-content-title">All Classes</h2>
+            </div>
+            <div class="filter-bar">
+              <select
+                class="filter-input"
+                id="school-filter"
+                onchange="filterClasses()"
+              >
+                <option value="">All Schools</option>
+              </select>
+            </div>
+            <table class="data-table" id="classes-table">
+              <thead>
+                <tr>
+                  <th>Class Name</th>
+                  <th>Teacher</th>
+                  <th>School</th>
+                  <th>Students</th>
+                  <th>Token</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="section-teachers" class="admin-section" style="display: none">
+          <div class="admin-content">
+            <div class="admin-content-header">
+              <h2 class="admin-content-title">All Teachers</h2>
+            </div>
+            <div class="filter-bar">
+              <select
+                class="filter-input"
+                id="teacher-school-filter"
+                onchange="filterTeachers()"
+              >
+                <option value="">All Schools</option>
+              </select>
+            </div>
+            <table class="data-table" id="teachers-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>School</th>
+                  <th>Classes</th>
+                  <th>Joined Date</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="section-students" class="admin-section" style="display: none">
+          <div class="admin-content">
+            <div class="admin-content-header">
+              <h2 class="admin-content-title">All Students</h2>
+            </div>
+            <div class="filter-bar">
+              <select
+                class="filter-input"
+                id="student-school-filter"
+                onchange="filterStudents()"
+              >
+                <option value="">All Schools</option>
+              </select>
+            </div>
+            <table class="data-table" id="students-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>School</th>
+                  <th>Classes</th>
+                  <th>Joined Date</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script src="/js/auth.js"></script>
+    <script src="/js/admin.js"></script>
+  </body>
+</html>
